@@ -1,115 +1,117 @@
 import bpy
-from bpy.props import BoolProperty, FloatVectorProperty, FloatProperty, EnumProperty, PointerProperty, IntProperty
+import typing
+
+ADDON_CLASSES: list[typing.Any] = []
 
 
 class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
-    enabled : BoolProperty()
-    auto_update : BoolProperty(
+    enabled : bpy.props.BoolProperty()
+    auto_update : bpy.props.BoolProperty(
         default=True,
         update=lambda self, context: self.update_func(),
         description="Toggle the Auto-Update feature"
     )
-    backface_culling : BoolProperty(
+    backface_culling : bpy.props.BoolProperty(
         description="Turn on to cull backfaces"
     )
-    show_wire : BoolProperty(
+    show_wire : bpy.props.BoolProperty(
         default=True,
         description="Display wireframe in Edit-Mode, with seams, selected vertices, edges, and faces",
         update=lambda self, context: self.update_func()
     )
-    alpha : FloatProperty(
+    alpha : bpy.props.FloatProperty(
         default=0.75,
         max=1.0,
         min=0.0,
         description="Tweak the overlay's opacity"
     )
-    recalculate : BoolProperty()
-    overlap_recalculate : BoolProperty()
-    show_3D : BoolProperty(
+    recalculate : bpy.props.BoolProperty()
+    overlap_recalculate : bpy.props.BoolProperty()
+    show_3D : bpy.props.BoolProperty(
         default=True,
         description="Display the overlay in the 3D Viewport"
     )
-    show_2D : BoolProperty(
+    show_2D : bpy.props.BoolProperty(
         default=True,
         description="Display the overlay in the UV Editor"
     )
-    overlay_layer : IntProperty(
+    overlay_layer : bpy.props.IntProperty(
         default=1,
         description="Move the overlay between background and foreground of the UV Editor",
         min=0,
         max=2
     )
-    enable_position_change : BoolProperty(
+    enable_position_change : bpy.props.BoolProperty(
         description="Enable for the overlay's position manipulation"
     )
-    enable_color_change : BoolProperty(
+    enable_color_change : bpy.props.BoolProperty(
         description="Enable for the overlay's color manipulation"
     )
-    enable_explosion_view : BoolProperty(
+    enable_explosion_view : bpy.props.BoolProperty(
         description="Enable for separating and offsetting the overlay by individual UV islands",
         update=lambda self, context: self.update_func()
     )
-    checker_texture : BoolProperty(
+    checker_texture : bpy.props.BoolProperty(
         default=False,
         update=lambda self, context: self.update_func()
     )
-    fill_texture : BoolProperty(
+    fill_texture : bpy.props.BoolProperty(
         default=True,
         description="Fill the whole UV square with the selected texture of an active object"
     )
-    image : PointerProperty(name='Image', type=bpy.types.Image)
+    image : bpy.props.PointerProperty(name='Image', type=bpy.types.Image)
 
-    texture_scale : FloatProperty(
+    texture_scale : bpy.props.FloatProperty(
         default=1.0,
         soft_max=2.0,
         min=0.01,
         description="Tweak the texture's scale"
     )
-    texture_alpha : FloatProperty(
+    texture_alpha : bpy.props.FloatProperty(
         default=1.0,
         max=1.0, 
         min=0.0,
         description="Tweak the texture's opacity in the UV Editor"
     )
-    max_division : FloatProperty(
+    max_division : bpy.props.FloatProperty(
         default=2.0,
         min=1.01,
         soft_max=5.0,
         description="Tweak the stretching sensitivity. Lower factor means higher sensitivity"
     )
-    hue_shift : FloatProperty(
+    hue_shift : bpy.props.FloatProperty(
         default=0.0,
         max=1.0, 
         min=0.0,
         description="Tweak the overlay's color hue"
     )
-    hue_multiply : FloatProperty(
+    hue_multiply : bpy.props.FloatProperty(
         default=1.0,
         min=1.0,
         description="Change the color variation of UV islands"
     )
-    saturation : FloatProperty(
+    saturation : bpy.props.FloatProperty(
         default=1.0,
         max=1.0,
         min=0.0,
         description="Tweak the overlay's color saturation"
     )
-    value : FloatProperty(
+    value : bpy.props.FloatProperty(
         default=0.8,
         max=1.0, 
         min=0.0,
         description="Tweak the overlay's color value"
     )
-    explosion_offset : FloatProperty(
+    explosion_offset : bpy.props.FloatProperty(
         default=0.0,
         min=0.0,
         description="Tweak the offset of the explosion"
     )
-    location_offset : FloatVectorProperty(
+    location_offset : bpy.props.FloatVectorProperty(
         subtype='XYZ',
         description="Tweak the overlay's position"
     )
-    operation : EnumProperty(
+    operation : bpy.props.EnumProperty(
         items=[
             ('NONE', "None", "", 1),
             ('UV_STRETCHING', "Stretching", "", 2),
@@ -120,7 +122,7 @@ class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
         default='NONE',
         update=lambda self, context: self.update_func()
     )
-    stretch_type : EnumProperty(
+    stretch_type : bpy.props.EnumProperty(
         items=[
             ('ANGLES', "Angles", "Stretching between angles of the UV map and the original model", 1), 
             ('AREA', "Area", "Stretching between the relative areas of the UV map and the original model", 2), 
@@ -136,6 +138,30 @@ class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
         setattr(self, 'enabled', value)
 
 
+ADDON_CLASSES.append(VISUALUV_ObjectProperties)
+
+
 class VISUALUV_WindowManagerProperties(bpy.types.PropertyGroup):
-    select_overlap : BoolProperty(default=False)
+    select_overlap : bpy.props.BoolProperty(default=False)
+
+
+ADDON_CLASSES.append(VISUALUV_WindowManagerProperties)
+
+
+def register():
+    for c in ADDON_CLASSES:
+        bpy.utils.register_class(c)
+
+    bpy.types.Object.visualuv = bpy.props.PointerProperty(type=VISUALUV_ObjectProperties)
+    bpy.types.WindowManager.visualuv = bpy.props.PointerProperty(
+        type=VISUALUV_WindowManagerProperties
+    )
+
+
+def unregister():
+    del bpy.types.WindowManager.visualuv
+    del bpy.types.Object.visualuv
+
+    for c in ADDON_CLASSES:
+        bpy.utils.unregister_class(c)
     

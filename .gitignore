@@ -2,3 +2,4 @@
 .blender-vscode
 __pycache__
 workspace.code-workspace
+third_party

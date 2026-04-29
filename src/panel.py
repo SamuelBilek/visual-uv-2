@@ -1,6 +1,11 @@
 import bpy
+import typing
 
-class VisualUVPanel():
+
+ADDON_MODULES: list[typing.Any] = []
+
+
+class VisualUVPanelMixin():
     def draw_ui(self, layout, context, is_uv):
         if not context.selected_objects:
             layout.label(text='No object selected')
@@ -149,8 +154,9 @@ class VisualUVPanel():
             explosion_box.prop(visualuv, 'explosion_offset', text='Explosion Offset', slider=False)
             explosion_box.separator(factor=0.1)
         layout.separator(factor=0.1)
+        
 
-class VISUALUV_PT_3d_view(bpy.types.Panel, VisualUVPanel):
+class VISUALUV_PT_3d_view(bpy.types.Panel, VisualUVPanelMixin):
     bl_label = "VisualUV Overlays"
     bl_idname = "VISUALUV_PT_uv_tool_menu3d"
     bl_space_type = 'VIEW_3D'
@@ -161,7 +167,11 @@ class VISUALUV_PT_3d_view(bpy.types.Panel, VisualUVPanel):
         layout = self.layout
         self.draw_ui(layout, context, False)
 
-class VISUALUV_PT_2d_view(bpy.types.Panel,VisualUVPanel):
+
+ADDON_MODULES.append(VISUALUV_PT_3d_view)
+
+
+class VISUALUV_PT_2d_view(bpy.types.Panel, VisualUVPanelMixin):
     bl_label = "VisualUV Overlays"
     bl_idname = "VISUALUV_PT_uv_tool_menu2d"
     bl_space_type = 'IMAGE_EDITOR'
@@ -171,3 +181,16 @@ class VISUALUV_PT_2d_view(bpy.types.Panel,VisualUVPanel):
     def draw(self, context):
         layout = self.layout
         self.draw_ui(layout, context, True)
+
+
+ADDON_MODULES.append(VISUALUV_PT_2d_view)
+
+
+def register():
+    for c in ADDON_MODULES:
+        bpy.utils.register_class(c)
+
+
+def unregister():
+    for c in ADDON_MODULES:
+        bpy.utils.unregister_class(c)
