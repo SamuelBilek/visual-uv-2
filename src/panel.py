@@ -95,12 +95,12 @@ class VisualUVPanelMixin():
             if is_uv:
                 subbox.prop(visualuv, 'texture_alpha', text='Texture Alpha', slider=True)
                 subbox.prop(visualuv, 'fill_texture', text='Texture Fill')
-        
+
         # current operation controls
         if operation_box:
             if visualuv.operation == 'UV_STRETCHING':
                 subbox = operation_box.box()
-                subbox.prop(visualuv, 'max_division', text='Stretch Factor', slider=True)     
+                subbox.prop(visualuv, 'max_division', text='Stretch Factor', slider=True)
                 subbox.prop(visualuv, 'stretch_type', expand=True)
             elif visualuv.operation == 'UV_ISLANDS':
                 subbox = operation_box.box()
@@ -112,7 +112,7 @@ class VisualUVPanelMixin():
         refresh_box.prop(visualuv, 'auto_update', text="Auto-Update")
         refresh_box.scale_y = 1.5
         layout.separator(factor=0.1)
-        
+
         # controls for enabling additional features
         main_box = layout.box()
         main_box.prop(visualuv, 'alpha', text='Overlay Opacity', slider=True)
@@ -154,7 +154,7 @@ class VisualUVPanelMixin():
             explosion_box.prop(visualuv, 'explosion_offset', text='Explosion Offset', slider=False)
             explosion_box.separator(factor=0.1)
         layout.separator(factor=0.1)
-        
+
 
 class VISUALUV_PT_3d_view(bpy.types.Panel, VisualUVPanelMixin):
     bl_label = "VisualUV Overlays"

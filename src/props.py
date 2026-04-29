@@ -69,7 +69,7 @@ class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
     )
     texture_alpha : bpy.props.FloatProperty(
         default=1.0,
-        max=1.0, 
+        max=1.0,
         min=0.0,
         description="Tweak the texture's opacity in the UV Editor"
     )
@@ -81,7 +81,7 @@ class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
     )
     hue_shift : bpy.props.FloatProperty(
         default=0.0,
-        max=1.0, 
+        max=1.0,
         min=0.0,
         description="Tweak the overlay's color hue"
     )
@@ -98,7 +98,7 @@ class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
     )
     value : bpy.props.FloatProperty(
         default=0.8,
-        max=1.0, 
+        max=1.0,
         min=0.0,
         description="Tweak the overlay's color value"
     )
@@ -124,10 +124,10 @@ class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
     )
     stretch_type : bpy.props.EnumProperty(
         items=[
-            ('ANGLES', "Angles", "Stretching between angles of the UV map and the original model", 1), 
-            ('AREA', "Area", "Stretching between the relative areas of the UV map and the original model", 2), 
+            ('ANGLES', "Angles", "Stretching between angles of the UV map and the original model", 1),
+            ('AREA', "Area", "Stretching between the relative areas of the UV map and the original model", 2),
             ('EDGE_LENGTH', "Edge length", "Stretching between the relative edge lengths of the UV map and the original model", 3)
-        ], 
+        ],
         default='ANGLES',
         update=lambda self, context: self.update_func()
     )
@@ -164,4 +164,3 @@ def unregister():
 
     for c in ADDON_CLASSES:
         bpy.utils.unregister_class(c)
-    

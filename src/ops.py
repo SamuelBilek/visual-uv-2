@@ -118,7 +118,7 @@ class VISUALUV_OT_update(bpy.types.Operator, VisualUVOperatorMixin):
                     obj.data.update()
                     bpy.ops.visualuv.overlay('INVOKE_DEFAULT')
         return {'FINISHED'}
-    
+
 
 ADDON_CLASSES.append(VISUALUV_OT_update)
 
@@ -140,7 +140,7 @@ class VISUALUV_OT_toggle_texture(bpy.types.Operator, VisualUVOperatorMixin):
         else:
             visualuv.checker_texture = False
         return {'FINISHED'}
-    
+
 
 ADDON_CLASSES.append(VISUALUV_OT_toggle_texture)
 
@@ -173,7 +173,7 @@ class VISUALUV_OT_toggle_stretching(bpy.types.Operator, TogglableOperationOperat
     def execute(self, context):
         self.toggle_operation(context, 'UV_STRETCHING')
         return {'FINISHED'}
-    
+
 
 ADDON_CLASSES.append(VISUALUV_OT_toggle_stretching)
 
@@ -186,7 +186,7 @@ class VISUALUV_OT_toggle_islands(bpy.types.Operator, TogglableOperationOperatorM
     def execute(self, context):
         self.toggle_operation(context, 'UV_ISLANDS')
         return {'FINISHED'}
-    
+
 
 ADDON_CLASSES.append(VISUALUV_OT_toggle_islands)
 
@@ -199,7 +199,7 @@ class VISUALUV_OT_toggle_normals(bpy.types.Operator, TogglableOperationOperatorM
     def execute(self, context):
         self.toggle_operation(context, 'UV_NORMALS')
         return {'FINISHED'}
-    
+
 
 ADDON_CLASSES.append(VISUALUV_OT_toggle_normals)
 

@@ -3,3 +3,4 @@
 __pycache__
 workspace.code-workspace
 third_party
+pyproject.toml

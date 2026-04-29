@@ -18,7 +18,7 @@ shared_functions = \
         {
             return 0.0f;
         }
-        if (a > b) 
+        if (a > b)
         {
             return a / b;
         }
@@ -26,7 +26,7 @@ shared_functions = \
     }
 
     float normalized_value(float value, float max_value);
-    float normalized_value(float value, float max_value) 
+    float normalized_value(float value, float max_value)
     {
         if (value > max_value)
             {
@@ -77,7 +77,7 @@ shader_info.vertex_source(shared_functions +
     void main()
     {
         float color = 0.0f;
-        if (ubo_3d.max_division > 0.0f) 
+        if (ubo_3d.max_division > 0.0f)
         {
             color = get_division(input.x, input.y);
             color = normalized_value(color, ubo_3d.max_division);
@@ -115,7 +115,7 @@ shader_info.fragment_source(
         {
             FragColor = vec4(tex.r, tex.g, tex.b, tempColor.a);
         }
-        else if (ubo_3d.tex_enabled > 0) 
+        else if (ubo_3d.tex_enabled > 0)
         {
             FragColor = vec4(tex.r * tempColor.r, tex.g * tempColor.g, tex.b * tempColor.b, tempColor.a);
         }
@@ -196,7 +196,7 @@ shader_info_2D.vertex_source(shared_functions +
     void main()
     {
         float color = 0.0f;
-        if (ubo_color.max_division > 0.0f) 
+        if (ubo_color.max_division > 0.0f)
         {
             color = get_division(input.x, input.y);
             color = normalized_value(color, ubo_color.max_division);
@@ -208,11 +208,11 @@ shader_info_2D.vertex_source(shared_functions +
         gl_Position = ModelViewProjectionMatrix * vec4(position.xy, 0.0f, 1.0f);
         gl_Position.z = 0.5f * (2f - ubo_color.layer);
         vec3 hsv = vec3(mod((color + 0.001f) * ubo_color.hue_multiply + ubo_color.hue_shift, 1.0), ubo_color.saturation, ubo_color.value);
-        if (color < 0) 
+        if (color < 0)
         {
             tempColor = vec4(0.0f);
         }
-        else 
+        else
         {
             tempColor = vec4(hsv2rgb(hsv), ubo_color.alpha);
         }
