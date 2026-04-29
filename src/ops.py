@@ -10,6 +10,7 @@ import os
 import uuid
 import typing
 
+from . import props
 from . import shaders
 
 
@@ -112,7 +113,7 @@ class VISUALUV_OT_update(bpy.types.Operator, VisualUVOperatorMixin):
             visualuv = obj.visualuv
             if visualuv.enabled:
                 visualuv.recalculate = True
-                if visualuv.operation == 'UV_OVERLAP':
+                if visualuv.operation == props.OperationType.UV_OVERLAP:
                     context.window_manager.visualuv.select_overlap = True
                 if not MODAL_HANDLERS.get(obj):
                     obj.data.update()
@@ -135,7 +136,7 @@ class VISUALUV_OT_toggle_texture(bpy.types.Operator, VisualUVOperatorMixin):
             visualuv.checker_texture = True
             obj.data.update()
             bpy.ops.visualuv.overlay('INVOKE_DEFAULT')
-        elif visualuv.operation != 'NONE':
+        elif visualuv.operation != props.OperationType.NONE:
             visualuv.checker_texture = not visualuv.checker_texture
         else:
             visualuv.checker_texture = False
@@ -161,7 +162,7 @@ class TogglableOperationOperatorMixin(VisualUVOperatorMixin):
             elif visualuv.operation != operation:
                 visualuv.operation = operation
             else:
-                visualuv.operation = 'NONE'
+                visualuv.operation = props.OperationType.NONE
         context.view_layer.objects.active = active_obj
 
 
@@ -171,7 +172,7 @@ class VISUALUV_OT_toggle_stretching(bpy.types.Operator, TogglableOperationOperat
     bl_description = "Enable/Disable UV Stretching overlay"
 
     def execute(self, context):
-        self.toggle_operation(context, 'UV_STRETCHING')
+        self.toggle_operation(context, props.OperationType.UV_STRETCHING)
         return {'FINISHED'}
 
 
@@ -184,7 +185,7 @@ class VISUALUV_OT_toggle_islands(bpy.types.Operator, TogglableOperationOperatorM
     bl_description = "Enable/Disable Colored UV Islands overlay"
 
     def execute(self, context):
-        self.toggle_operation(context, 'UV_ISLANDS')
+        self.toggle_operation(context, props.OperationType.UV_ISLANDS)
         return {'FINISHED'}
 
 
@@ -197,7 +198,7 @@ class VISUALUV_OT_toggle_normals(bpy.types.Operator, TogglableOperationOperatorM
     bl_description = "Enable/Disable UV Normals overlay. Useful for visualizing flipped UVs"
 
     def execute(self, context):
-        self.toggle_operation(context, 'UV_NORMALS')
+        self.toggle_operation(context, props.OperationType.UV_NORMALS)
         return {'FINISHED'}
 
 
@@ -214,9 +215,9 @@ class VISUALUV_OT_toggle_overlap(bpy.types.Operator, TogglableOperationOperatorM
     def execute(self, context):
         for obj in context.selected_objects:
             visualuv = obj.visualuv
-            if visualuv.operation != 'UV_OVERLAP' and obj.mode == 'EDIT':
+            if visualuv.operation != props.OperationType.UV_OVERLAP and obj.mode == 'EDIT':
                 context.window_manager.visualuv.select_overlap = True
-        self.toggle_operation(context, 'UV_OVERLAP')
+        self.toggle_operation(context, props.OperationType.UV_OVERLAP)
         return {'FINISHED'}
 
 
@@ -281,9 +282,9 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
 
     def recalculate_stretching(self, triangle, triangle_coords, uv_coords):
         visualuv = self.invoked_obj.visualuv
-        if visualuv.stretch_type == 'ANGLES':
+        if visualuv.stretch_type == props.StretchType.ANGLES:
             return self.recalculate_angle_stretching(triangle, triangle_coords, uv_coords)
-        elif visualuv.stretch_type == 'AREA':
+        elif visualuv.stretch_type == props.StretchType.AREA:
             return self.recalculate_area_stretching(triangle, triangle_coords, uv_coords)
         else:
             return self.recalculate_edge_length_stretching(triangle, triangle_coords, uv_coords)
@@ -379,13 +380,13 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
 
     def recalc_triangle_input(self, obj, mesh, triangle, triangle_coords, uv_coords):
         visualuv = obj.visualuv
-        if visualuv.operation == 'UV_ISLANDS':
+        if visualuv.operation == props.OperationType.UV_ISLANDS:
             return self.calc_uv_island_colors(triangle)
-        elif visualuv.operation == 'UV_STRETCHING':
+        elif visualuv.operation == props.OperationType.UV_STRETCHING:
             return self.recalculate_stretching(triangle, triangle_coords, uv_coords)
-        elif visualuv.operation == 'UV_NORMALS':
+        elif visualuv.operation == props.OperationType.UV_NORMALS:
             return self.recalculate_uv_normals(uv_coords)
-        elif visualuv.operation == 'UV_OVERLAP' and self.invoked_obj.mode == 'EDIT':
+        elif visualuv.operation == props.OperationType.UV_OVERLAP and self.invoked_obj.mode == 'EDIT':
             return self.recalculate_uv_overlap(triangle)
         return 3 * [mathutils.Vector((COLOR_NEGATIVE, EMPTY))]
 
@@ -441,7 +442,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
             self.label_overlapped(mesh)
             visualuv.overlap_recalculate = False
 
-        if visualuv.operation == 'UV_ISLANDS' or visualuv.enable_explosion_view:
+        if visualuv.operation == props.OperationType.UV_ISLANDS or visualuv.enable_explosion_view:
             self.recalculate_poly_islands(mesh)
 
         mesh.calc_loop_triangles()
@@ -703,7 +704,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         gpu.state.depth_test_set('NONE')
         gpu.state.blend_set('NONE')
 
-        if visualuv.checker_texture and visualuv.operation == 'NONE':
+        if visualuv.checker_texture and visualuv.operation == props.OperationType.NONE:
             return
 
         # Prepare 2D shader for drawing
@@ -712,13 +713,13 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
 
         hue_multiply = (
             visualuv.hue_multiply
-            if visualuv.operation == 'UV_ISLANDS'
+            if visualuv.operation == props.OperationType.UV_ISLANDS
             else HSV_HUE_MULTIPLY_DEFAULT
         )
         hue_shift = visualuv.hue_shift if visualuv.enable_color_change else HSV_HUE_SHIFT_DEFAULT
         saturation = visualuv.saturation if visualuv.enable_color_change else HSV_SATURATION_DEFAULT
         value = visualuv.value if visualuv.enable_color_change else HSV_VALUE_DEFAULT
-        max_division = visualuv.max_division if visualuv.operation == 'UV_STRETCHING' else EMPTY
+        max_division = visualuv.max_division if visualuv.operation == props.OperationType.UV_STRETCHING else EMPTY
 
         # Create float buffer with padding => final size has to be multiple of vec4
         args = (
@@ -769,7 +770,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
 
         hue_multiply = (
             visualuv.hue_multiply
-            if visualuv.operation == 'UV_ISLANDS'
+            if visualuv.operation == props.OperationType.UV_ISLANDS
             else HSV_HUE_MULTIPLY_DEFAULT
         )
         hue_shift = visualuv.hue_shift if visualuv.enable_color_change else HSV_HUE_SHIFT_DEFAULT
@@ -780,7 +781,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         scale_factor = visualuv.texture_scale
         tex_enabled = ENABLED if visualuv.checker_texture else DISABLED
         tex_only = (
-            ENABLED if visualuv.checker_texture and visualuv.operation == 'NONE' else DISABLED
+            ENABLED if visualuv.checker_texture and visualuv.operation == props.OperationType.NONE else DISABLED
         )
 
         x_offset = (
@@ -804,7 +805,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
             else EXPLOSION_OFFSET_DEFAULT
         )
 
-        max_division = visualuv.max_division if visualuv.operation == 'UV_STRETCHING' else EMPTY
+        max_division = visualuv.max_division if visualuv.operation == props.OperationType.UV_STRETCHING else EMPTY
 
         # Create float buffer with padding => final size has to be multiple of vec4
         args = (

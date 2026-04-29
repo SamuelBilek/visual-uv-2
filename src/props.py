@@ -1,7 +1,22 @@
 import bpy
+import enum
 import typing
 
 ADDON_CLASSES: list[typing.Any] = []
+
+
+class OperationType(enum.StrEnum):
+    NONE = 'NONE'
+    UV_STRETCHING = 'UV_STRETCHING'
+    UV_ISLANDS = 'UV_ISLANDS'
+    UV_NORMALS = 'UV_NORMALS'
+    UV_OVERLAP = 'UV_OVERLAP'
+
+
+class StretchType(enum.StrEnum):
+    ANGLES = 'ANGLES'
+    AREA = 'AREA'
+    EDGE_LENGTH = 'EDGE_LENGTH'
 
 
 class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
@@ -113,27 +128,27 @@ class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
     )
     operation : bpy.props.EnumProperty(
         items=[
-            ('NONE', "None", "", 1),
-            ('UV_STRETCHING', "Stretching", "", 2),
-            ('UV_ISLANDS', "Islands", "", 3),
-            ('UV_NORMALS', "Normals", "", 4),
-            ('UV_OVERLAP', "Overlap", "", 5)
+            (OperationType.NONE, "None", "", 1),
+            (OperationType.UV_STRETCHING, "Stretching", "", 2),
+            (OperationType.UV_ISLANDS, "Islands", "", 3),
+            (OperationType.UV_NORMALS, "Normals", "", 4),
+            (OperationType.UV_OVERLAP, "Overlap", "", 5)
         ],
-        default='NONE',
+        default=OperationType.NONE,
         update=lambda self, context: self.update_func()
     )
     stretch_type : bpy.props.EnumProperty(
         items=[
-            ('ANGLES', "Angles", "Stretching between angles of the UV map and the original model", 1),
-            ('AREA', "Area", "Stretching between the relative areas of the UV map and the original model", 2),
-            ('EDGE_LENGTH', "Edge length", "Stretching between the relative edge lengths of the UV map and the original model", 3)
+            (StretchType.ANGLES, "Angles", "Stretching between angles of the UV map and the original model", 1),
+            (StretchType.AREA, "Area", "Stretching between the relative areas of the UV map and the original model", 2),
+            (StretchType.EDGE_LENGTH, "Edge length", "Stretching between the relative edge lengths of the UV map and the original model", 3)
         ],
-        default='ANGLES',
+        default=StretchType.ANGLES,
         update=lambda self, context: self.update_func()
     )
 
     def update_func(self):
-        value = getattr(self, 'operation') != 'NONE' or getattr(self, 'checker_texture')
+        value = getattr(self, 'operation') != OperationType.NONE or getattr(self, 'checker_texture')
         setattr(self, 'recalculate', value)
         setattr(self, 'enabled', value)
 

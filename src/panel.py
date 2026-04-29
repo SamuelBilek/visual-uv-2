@@ -1,11 +1,13 @@
 import bpy
 import typing
 
+from . import props
+
 
 ADDON_MODULES: list[typing.Any] = []
 
 
-class VisualUVPanelMixin():
+class VisualUVPanelBase(bpy.types.Panel):
     def draw_ui(self, layout, context, is_uv):
         if not context.selected_objects:
             layout.label(text='No object selected')
@@ -32,59 +34,59 @@ class VisualUVPanelMixin():
 
         layout.separator(factor=0.1)
 
-        toggle_text = 'Enable Stretching' if visualuv.operation != 'UV_STRETCHING' else 'Disable Stretching'
-        toggle_icon = 'HIDE_OFF' if visualuv.operation == 'UV_STRETCHING' else 'HIDE_ON'
+        toggle_text = 'Enable Stretching' if visualuv.operation != props.OperationType.UV_STRETCHING else 'Disable Stretching'
+        toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_STRETCHING else 'HIDE_ON'
 
         enable_box = layout.box()
         enable_container = enable_box.row()
         enable_container.operator('visualuv.toggle_stretching', text=toggle_text, icon=toggle_icon)
         enable_container.scale_y = 1.5
-        if visualuv.operation == 'UV_STRETCHING':
+        if visualuv.operation == props.OperationType.UV_STRETCHING:
             operation_box = enable_box
 
         layout.separator(factor=0.1)
 
         # UV normals button
-        toggle_text = 'Enable UV Normals' if visualuv.operation != 'UV_NORMALS' else 'Disable UV Normals'
-        toggle_icon = 'HIDE_OFF' if visualuv.operation == 'UV_NORMALS' else 'HIDE_ON'
+        toggle_text = 'Enable UV Normals' if visualuv.operation != props.OperationType.UV_NORMALS else 'Disable UV Normals'
+        toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_NORMALS else 'HIDE_ON'
 
         enable_box = layout.box()
         enable_container = enable_box.row()
         enable_container.operator('visualuv.toggle_normals', text=toggle_text, icon=toggle_icon)
         enable_container.scale_y = 1.5
-        if visualuv.operation == 'UV_NORMALS':
+        if visualuv.operation == props.OperationType.UV_NORMALS:
             operation_box = enable_box
 
         layout.separator(factor=0.1)
 
         # UV overlapping button
         if obj.mode == 'EDIT' and not bpy.context.tool_settings.use_uv_select_sync:
-            toggle_text = 'Enable UV Overlapping' if visualuv.operation != 'UV_OVERLAP' else 'Disable UV Overlapping'
-            toggle_icon = 'HIDE_OFF' if visualuv.operation == 'UV_OVERLAP' else 'HIDE_ON'
+            toggle_text = 'Enable UV Overlapping' if visualuv.operation != props.OperationType.UV_OVERLAP else 'Disable UV Overlapping'
+            toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_OVERLAP else 'HIDE_ON'
 
             enable_box = layout.box()
             enable_container = enable_box.row()
             enable_container.operator('visualuv.toggle_overlap', text=toggle_text, icon=toggle_icon)
             enable_container.scale_y = 1.5
-            if visualuv.operation == 'UV_OVERLAP':
+            if visualuv.operation == props.OperationType.UV_OVERLAP:
                 operation_box = enable_box
 
             layout.separator(factor=0.1)
 
         # UV island coloring button
-        toggle_text = 'Enable Island Coloring' if visualuv.operation != 'UV_ISLANDS' else 'Disable Island Coloring'
-        toggle_icon = 'HIDE_OFF' if visualuv.operation == 'UV_ISLANDS' else 'HIDE_ON'
+        toggle_text = 'Enable Island Coloring' if visualuv.operation != props.OperationType.UV_ISLANDS else 'Disable Island Coloring'
+        toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_ISLANDS else 'HIDE_ON'
 
         enable_box = layout.box()
         enable_container = enable_box.row()
         enable_container.operator('visualuv.toggle_islands', text=toggle_text, icon=toggle_icon)
         enable_container.scale_y = 1.5
-        if visualuv.operation == 'UV_ISLANDS':
+        if visualuv.operation == props.OperationType.UV_ISLANDS:
             operation_box = enable_box
 
         layout.separator(factor=0.1)
 
-        if visualuv.operation == 'NONE' and not visualuv.checker_texture:
+        if visualuv.operation == props.OperationType.NONE and not visualuv.checker_texture:
             return
 
         # texture controls
@@ -98,11 +100,11 @@ class VisualUVPanelMixin():
 
         # current operation controls
         if operation_box:
-            if visualuv.operation == 'UV_STRETCHING':
+            if visualuv.operation == props.OperationType.UV_STRETCHING:
                 subbox = operation_box.box()
                 subbox.prop(visualuv, 'max_division', text='Stretch Factor', slider=True)
                 subbox.prop(visualuv, 'stretch_type', expand=True)
-            elif visualuv.operation == 'UV_ISLANDS':
+            elif visualuv.operation == props.OperationType.UV_ISLANDS:
                 subbox = operation_box.box()
                 subbox.prop(visualuv, 'hue_multiply', text='Color Variation')
 
@@ -126,7 +128,7 @@ class VisualUVPanelMixin():
         layout.separator(factor=0.1)
 
         # change color box
-        if visualuv.operation != 'NONE':
+        if visualuv.operation != props.OperationType.NONE:
             color_box = layout.box()
             color_box.prop(visualuv, 'enable_color_change', text='Color Change', icon='BRUSH_DATA')
             if visualuv.enable_color_change:
@@ -156,7 +158,7 @@ class VisualUVPanelMixin():
         layout.separator(factor=0.1)
 
 
-class VISUALUV_PT_3d_view(bpy.types.Panel, VisualUVPanelMixin):
+class VisualUVPanel3D(VisualUVPanelBase):
     bl_label = "VisualUV Overlays"
     bl_idname = "VISUALUV_PT_uv_tool_menu3d"
     bl_space_type = 'VIEW_3D'
@@ -168,10 +170,10 @@ class VISUALUV_PT_3d_view(bpy.types.Panel, VisualUVPanelMixin):
         self.draw_ui(layout, context, False)
 
 
-ADDON_MODULES.append(VISUALUV_PT_3d_view)
+ADDON_MODULES.append(VisualUVPanel3D)
 
 
-class VISUALUV_PT_2d_view(bpy.types.Panel, VisualUVPanelMixin):
+class VisualUVPanel2D(VisualUVPanelBase):
     bl_label = "VisualUV Overlays"
     bl_idname = "VISUALUV_PT_uv_tool_menu2d"
     bl_space_type = 'IMAGE_EDITOR'
@@ -183,7 +185,7 @@ class VISUALUV_PT_2d_view(bpy.types.Panel, VisualUVPanelMixin):
         self.draw_ui(layout, context, True)
 
 
-ADDON_MODULES.append(VISUALUV_PT_2d_view)
+ADDON_MODULES.append(VisualUVPanel2D)
 
 
 def register():
