@@ -13,6 +13,9 @@ import typing
 from . import props
 from . import shaders
 
+if typing.TYPE_CHECKING:
+    from bpy.stub_internal import rna_enums
+
 
 ADDON_CLASSES: list[typing.Any] = []
 
@@ -45,8 +48,8 @@ EMPTY = 0.0
 FILE_DIRECTORY = os.path.dirname(os.path.realpath(__file__))
 IMG_NAME = "__visualuv_checkers.png"
 
-OVERLAY_HANDLERS = dict()
-MODAL_HANDLERS = dict()
+OVERLAY_HANDLERS: dict[uuid.UUID, typing.Any] = dict()
+MODAL_HANDLERS: dict[bpy.types.Object, typing.Any] = dict()
 
 
 def get_checker_image():
@@ -62,27 +65,27 @@ def check_image_remove():
         bpy.data.images.remove(img)
 
 
-def create_overlay_3d(draw_function):
+def create_overlay_3d(draw_function: typing.Callable[..., typing.Any]) -> None:
     key_handler_3d = uuid.uuid4()
     OVERLAY_HANDLERS[key_handler_3d] = bpy.types.SpaceView3D.draw_handler_add(
         draw_function, (key_handler_3d,), 'WINDOW', 'POST_VIEW'
     )
 
 
-def create_overlay_2d(draw_function):
+def create_overlay_2d(draw_function: typing.Callable[..., typing.Any]):
     key_handler_2d = uuid.uuid4()
     OVERLAY_HANDLERS[key_handler_2d] = bpy.types.SpaceImageEditor.draw_handler_add(
         draw_function, (key_handler_2d,), 'WINDOW', 'POST_VIEW'
     )
 
 
-def remove_overlay_3d(handler_key):
+def remove_overlay_3d(handler_key: uuid.UUID) -> None:
     handler = OVERLAY_HANDLERS.pop(handler_key, None)
     if handler:
         bpy.types.SpaceView3D.draw_handler_remove(handler, 'WINDOW')
 
 
-def remove_overlay_2d(handler_key):
+def remove_overlay_2d(handler_key: uuid.UUID) -> None:
     handler = OVERLAY_HANDLERS.pop(handler_key, None)
     if handler:
         bpy.types.SpaceImageEditor.draw_handler_remove(handler, 'WINDOW')
@@ -91,7 +94,7 @@ def remove_overlay_2d(handler_key):
 class VisualUVOperatorMixin:
 
     @classmethod
-    def poll(cls, context):
+    def poll(cls, context: bpy.types.Context) -> bool:
         if not context.selected_objects:
             return False
         for obj in context.selected_objects:
@@ -108,7 +111,7 @@ class VISUALUV_OT_update(bpy.types.Operator, VisualUVOperatorMixin):
     bl_description = "Refresh the VisualUV overlay"
     bl_options = {'REGISTER', 'INTERNAL'}
 
-    def execute(self, context):
+    def execute(self, context: bpy.types.Context) -> set["rna_enums.OperatorReturnItems"]:
         for obj in context.selected_objects:
             visualuv = obj.visualuv
             if visualuv.enabled:
@@ -129,7 +132,7 @@ class VISUALUV_OT_toggle_texture(bpy.types.Operator, VisualUVOperatorMixin):
     bl_label = "Toggle Texture overlay"
     bl_description = "Enable/Disable Texture overlay"
 
-    def execute(self, context):
+    def execute(self, context: bpy.types.Context) -> set["rna_enums.OperatorReturnItems"]:
         obj = context.object
         visualuv = obj.visualuv
         if not visualuv.enabled:
@@ -148,7 +151,7 @@ ADDON_CLASSES.append(VISUALUV_OT_toggle_texture)
 
 class TogglableOperationOperatorMixin(VisualUVOperatorMixin):
 
-    def toggle_operation(self, context, operation):
+    def toggle_operation(self, context: bpy.types.Context, operation: props.OperationType) -> None:
         active_obj = context.object
         for obj in context.selected_objects:
             visualuv = obj.visualuv
@@ -171,7 +174,7 @@ class VISUALUV_OT_toggle_stretching(bpy.types.Operator, TogglableOperationOperat
     bl_label = "Toggle UV Stretching overlay"
     bl_description = "Enable/Disable UV Stretching overlay"
 
-    def execute(self, context):
+    def execute(self, context: bpy.types.Context) -> set["rna_enums.OperatorReturnItems"]:
         self.toggle_operation(context, props.OperationType.UV_STRETCHING)
         return {'FINISHED'}
 
@@ -184,7 +187,7 @@ class VISUALUV_OT_toggle_islands(bpy.types.Operator, TogglableOperationOperatorM
     bl_label = "Toggle Colored UV Islands overlay"
     bl_description = "Enable/Disable Colored UV Islands overlay"
 
-    def execute(self, context):
+    def execute(self, context: bpy.types.Context) -> set["rna_enums.OperatorReturnItems"]:
         self.toggle_operation(context, props.OperationType.UV_ISLANDS)
         return {'FINISHED'}
 
@@ -197,7 +200,7 @@ class VISUALUV_OT_toggle_normals(bpy.types.Operator, TogglableOperationOperatorM
     bl_label = "Toggle Flipped UV Normals overlay"
     bl_description = "Enable/Disable UV Normals overlay. Useful for visualizing flipped UVs"
 
-    def execute(self, context):
+    def execute(self, context: bpy.types.Context) -> set["rna_enums.OperatorReturnItems"]:
         self.toggle_operation(context, props.OperationType.UV_NORMALS)
         return {'FINISHED'}
 
@@ -212,7 +215,7 @@ class VISUALUV_OT_toggle_overlap(bpy.types.Operator, TogglableOperationOperatorM
         "Enable/Disable Overlapping UVs overlay. This operator requires manual refreshing"
     )
 
-    def execute(self, context):
+    def execute(self, context: bpy.types.Context) -> set["rna_enums.OperatorReturnItems"]:
         for obj in context.selected_objects:
             visualuv = obj.visualuv
             if visualuv.operation != props.OperationType.UV_OVERLAP and obj.mode == 'EDIT':
@@ -230,7 +233,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
     bl_description = "Draw VisualUV overlay"
     bl_options = {'REGISTER', 'INTERNAL'}
 
-    def recalculate_poly_islands(self, mesh):
+    def recalculate_poly_islands(self, mesh: bpy.types.Mesh) -> None:
         obj = self.invoked_obj
         visualuv = obj.visualuv
         islands = mesh_utils.mesh_linked_uv_islands(mesh)
@@ -257,7 +260,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
             for polygon_index in island:
                 self.directions[polygon_index] = direction
 
-    def label_overlapped(self, mesh):
+    def label_overlapped(self, mesh: bpy.types.Mesh) -> None:
         self.overlapped_polygons = dict()
         for polygon in mesh.polygons:
             is_selected = True
@@ -269,20 +272,29 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
             if is_selected:
                 self.overlapped_polygons[polygon.index] = True
 
-    def calc_uv_island_colors(self, triangle):
+    def calc_uv_island_colors(self, triangle: bpy.types.MeshLoopTriangle) -> list[mathutils.Vector]:
         color = self.island_colors[triangle.polygon_index]
         return 3 * [color]
 
-    def recalculate_uv_normals(self, uv_coords):
+    def recalculate_uv_normals(self, uv_coords: list[mathutils.Vector]) -> list[mathutils.Vector]:
         color = COLOR_BLUE if mathutils.geometry.normal(uv_coords).z >= 0.0 else COLOR_RED
         return 3 * [mathutils.Vector((color, 0.0))]
 
-    def recalculate_uv_overlap(self, triangle):
-        if hasattr(self, 'overlapped_polygons') and self.overlapped_polygons.get(triangle.polygon_index):
+    def recalculate_uv_overlap(
+        self, triangle: bpy.types.MeshLoopTriangle
+    ) -> list[mathutils.Vector]:
+        if hasattr(self, 'overlapped_polygons') and self.overlapped_polygons.get(
+            triangle.polygon_index
+        ):
             return 3 * [mathutils.Vector((COLOR_BLUE, 0.0))]
         return 3 * [mathutils.Vector((COLOR_NEGATIVE, 0.0))]
 
-    def recalculate_stretching(self, triangle, triangle_coords, uv_coords):
+    def recalculate_stretching(
+        self,
+        triangle: bpy.types.MeshLoopTriangle,
+        triangle_coords: list[mathutils.Vector],
+        uv_coords: list[mathutils.Vector],
+    ) -> list[mathutils.Vector]:
         visualuv = self.invoked_obj.visualuv
         if visualuv.stretch_type == props.StretchType.ANGLES:
             return self.recalculate_angle_stretching(triangle, triangle_coords, uv_coords)
@@ -291,7 +303,12 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         else:
             return self.recalculate_edge_length_stretching(triangle, triangle_coords, uv_coords)
 
-    def recalculate_area_stretching(self, triangle, triangle_coords, uv_coords):
+    def recalculate_area_stretching(
+        self,
+        triangle: bpy.types.MeshLoopTriangle,
+        triangle_coords: list[mathutils.Vector],
+        uv_coords: list[mathutils.Vector],
+    ) -> list[mathutils.Vector]:
         triangle_directions = [
             (v1 - v0) for v0, v1 in zip(triangle_coords, triangle_coords[1:] + triangle_coords[0:1])
         ]
@@ -324,7 +341,12 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
             self.areas[key] = area_input
         return 3 * [area_input]
 
-    def recalculate_edge_length_stretching(self, triangle, triangle_coords, uv_coords):
+    def recalculate_edge_length_stretching(
+        self,
+        triangle: bpy.types.MeshLoopTriangle,
+        triangle_coords: list[mathutils.Vector],
+        uv_coords: list[mathutils.Vector],
+    ) -> list[mathutils.Vector]:
         triangle_vec = mathutils.Vector(
             (v1 - v0).length
             for v0, v1 in zip(triangle_coords, triangle_coords[1:] + triangle_coords[0:1])
@@ -346,7 +368,12 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         self.total_lengths[key] = length_input
         return 3 * [length_input]
 
-    def recalculate_angle_stretching(self, triangle, triangle_coords, uv_coords):
+    def recalculate_angle_stretching(
+        self,
+        triangle: bpy.types.MeshLoopTriangle,
+        triangle_coords: list[mathutils.Vector],
+        uv_coords: list[mathutils.Vector],
+    ) -> list[mathutils.Vector]:
         tri_angles = self.get_angles(*triangle_coords)
         uv_angles = self.get_angles(*uv_coords)
 
@@ -380,15 +407,25 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
 
         return angle1, angle2, angle3
 
-    def recalc_triangle_input(self, obj, mesh, triangle, triangle_coords, uv_coords):
+    def recalc_triangle_input(
+        self,
+        obj: bpy.types.Object,
+        mesh: bpy.types.Mesh,
+        triangle: bpy.types.MeshLoopTriangle,
+        triangle_coords: list[mathutils.Vector],
+        uv_coords: list[mathutils.Vector],
+    ) -> list[mathutils.Vector]:
         visualuv = obj.visualuv
+
         if visualuv.operation == props.OperationType.UV_ISLANDS:
             return self.calc_uv_island_colors(triangle)
         elif visualuv.operation == props.OperationType.UV_STRETCHING:
             return self.recalculate_stretching(triangle, triangle_coords, uv_coords)
         elif visualuv.operation == props.OperationType.UV_NORMALS:
             return self.recalculate_uv_normals(uv_coords)
-        elif visualuv.operation == props.OperationType.UV_OVERLAP and self.invoked_obj.mode == 'EDIT':
+        elif (
+            visualuv.operation == props.OperationType.UV_OVERLAP and self.invoked_obj.mode == 'EDIT'
+        ):
             return self.recalculate_uv_overlap(triangle)
         return 3 * [mathutils.Vector((COLOR_NEGATIVE, EMPTY))]
 
@@ -416,7 +453,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         self.wireframe_face_colors = []
         self.wireframe_seam_colors = []
 
-    def recalculate_info(self, context, obj):
+    def recalculate_info(self, context: bpy.types.Context, obj: bpy.types.Object) -> None:
         visited_edges = dict()
         self.clear_properties()
 
@@ -542,13 +579,15 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
 
         self.prepare_shader_batches(obj)
 
-    def prepare_shader_batches(self, obj):
+    def prepare_shader_batches(self, obj: bpy.types.Object) -> None:
         visualuv = obj.visualuv
         uv_vertices = self.uvs if not visualuv.fill_texture else PLANE_VERTICES
 
         # batch UV Editor
 
-        self.batch_texture = gpu_extras.batch.batch_for_shader(shaders.SHADER_TEXTURE_2D, 'TRIS', {"position": uv_vertices})
+        self.batch_texture = gpu_extras.batch.batch_for_shader(
+            shaders.SHADER_TEXTURE_2D, 'TRIS', {"position": uv_vertices}
+        )
 
         self.batch_2d = gpu_extras.batch.batch_for_shader(
             shaders.SHADER_2D, 'TRIS', {"position": self.uvs, "input": self.uv_colors}
@@ -667,7 +706,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         self.batch_wireframe_seam.vertbuf_add(wireframe_directions_vbo)
         self.batch_wireframe_seam.vertbuf_add(wireframe_seam_colors_vbo)
 
-    def draw_overlay_uv(self, handler_key):
+    def draw_overlay_uv(self, handler_key: uuid.UUID) -> None:
         context = bpy.context
         try:
             obj = self.invoked_obj
@@ -721,7 +760,11 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         hue_shift = visualuv.hue_shift if visualuv.enable_color_change else HSV_HUE_SHIFT_DEFAULT
         saturation = visualuv.saturation if visualuv.enable_color_change else HSV_SATURATION_DEFAULT
         value = visualuv.value if visualuv.enable_color_change else HSV_VALUE_DEFAULT
-        max_division = visualuv.max_division if visualuv.operation == props.OperationType.UV_STRETCHING else EMPTY
+        max_division = (
+            visualuv.max_division
+            if visualuv.operation == props.OperationType.UV_STRETCHING
+            else EMPTY
+        )
 
         # Create float buffer with padding => final size has to be multiple of vec4
         args = (
@@ -747,7 +790,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         gpu.state.depth_test_set('NONE')
         gpu.state.blend_set('NONE')
 
-    def draw_overlay(self, handler_key):
+    def draw_overlay(self, handler_key: uuid.UUID) -> None:
         try:
             obj = self.invoked_obj
             visualuv = obj.visualuv
@@ -767,7 +810,9 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
 
         texture = gpu.texture.from_image(visualuv.image)
         # Prepare 3D shader for drawing
-        shaders.SHADER_3D.uniform_float("viewProjectionMatrix", bpy.context.region_data.perspective_matrix)
+        shaders.SHADER_3D.uniform_float(
+            "viewProjectionMatrix", bpy.context.region_data.perspective_matrix
+        )
         shaders.SHADER_3D.uniform_float("worldMatrix", obj.matrix_world)
 
         hue_multiply = (
@@ -783,7 +828,9 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         scale_factor = visualuv.texture_scale
         tex_enabled = ENABLED if visualuv.checker_texture else DISABLED
         tex_only = (
-            ENABLED if visualuv.checker_texture and visualuv.operation == props.OperationType.NONE else DISABLED
+            ENABLED
+            if visualuv.checker_texture and visualuv.operation == props.OperationType.NONE
+            else DISABLED
         )
 
         x_offset = (
@@ -807,7 +854,11 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
             else EXPLOSION_OFFSET_DEFAULT
         )
 
-        max_division = visualuv.max_division if visualuv.operation == props.OperationType.UV_STRETCHING else EMPTY
+        max_division = (
+            visualuv.max_division
+            if visualuv.operation == props.OperationType.UV_STRETCHING
+            else EMPTY
+        )
 
         # Create float buffer with padding => final size has to be multiple of vec4
         args = (
@@ -903,7 +954,9 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         if visualuv.backface_culling:
             gpu.state.face_culling_set('NONE')
 
-    def modal(self, context, event):
+    def modal(
+        self, context: bpy.types.Context, event: bpy.types.Event
+    ) -> set["rna_enums.OperatorReturnItems"]:
         try:
             obj = self.invoked_obj
             visualuv = obj.visualuv
@@ -933,7 +986,9 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
             self.recalculate_info(context, obj)
         return {'PASS_THROUGH'}
 
-    def invoke(self, context, event):
+    def invoke(
+        self, context: bpy.types.Context, event: bpy.types.Event
+    ) -> set["rna_enums.OperatorReturnItems"]:
         self.invoked_obj = context.object
         obj = self.invoked_obj
         self.check_image_exists()

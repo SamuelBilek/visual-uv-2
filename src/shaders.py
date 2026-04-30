@@ -1,7 +1,6 @@
 import gpu
 
-shared_functions = \
-'''
+shared_functions = '''
     vec3 hsv2rgb(vec3 c);
     vec3 hsv2rgb(vec3 c)
     {
@@ -72,8 +71,7 @@ shader_info.vertex_in(4, 'VEC3', "direction")
 shader_info.vertex_out(vert_out)
 shader_info.fragment_out(0, 'VEC4', "FragColor")
 
-shader_info.vertex_source(shared_functions +
-'''
+shader_info.vertex_source(shared_functions + '''
     void main()
     {
         float color = 0.0f;
@@ -94,11 +92,9 @@ shader_info.vertex_source(shared_functions +
         gl_Position = viewProjectionMatrix * worldMatrix * vec4(position + normal * ubo_3d.vert_offset + direction * ubo_3d.explosion_offset + location_offset, 1.0f);
     }
 
-'''
-)
+''')
 
-shader_info.fragment_source(
-'''
+shader_info.fragment_source('''
     void main()
     {
         if (tempColor.a == 0) discard;
@@ -124,8 +120,7 @@ shader_info.fragment_source(
             FragColor = tempColor;
         }
     }
-'''
-)
+''')
 
 SHADER_3D = gpu.shader.create_from_info(shader_info)
 
@@ -149,26 +144,22 @@ shader_info_wireframe.vertex_in(3, 'VEC4', "color")
 shader_info_wireframe.vertex_out(vert_out_wireframe)
 shader_info_wireframe.fragment_out(0, 'VEC4', "FragColor")
 
-shader_info_wireframe.vertex_source(
-'''
+shader_info_wireframe.vertex_source('''
     void main()
     {
         tempColor = color;
         vec3 location_offset = vec3(ubo_wire.x_offset, ubo_wire.y_offset, ubo_wire.z_offset);
         gl_Position = viewProjectionMatrix * worldMatrix * vec4(position + normal * ubo_wire.offset + direction * ubo_wire.explosion_offset + location_offset, 1.0f);
     }
-'''
-)
+''')
 
-shader_info_wireframe.fragment_source(
-'''
+shader_info_wireframe.fragment_source('''
     void main()
     {
         if (tempColor.a == 0) discard;
         FragColor = tempColor;
     }
-'''
-)
+''')
 
 SHADER_WIREFRAME = gpu.shader.create_from_info(shader_info_wireframe)
 
@@ -191,8 +182,7 @@ shader_info_2D.vertex_in(1, 'VEC2', "input")
 shader_info_2D.vertex_out(vert_out_2D)
 shader_info_2D.fragment_out(0, 'VEC4', "FragColor")
 
-shader_info_2D.vertex_source(shared_functions +
-'''
+shader_info_2D.vertex_source(shared_functions + '''
     void main()
     {
         float color = 0.0f;
@@ -217,18 +207,15 @@ shader_info_2D.vertex_source(shared_functions +
             tempColor = vec4(hsv2rgb(hsv), ubo_color.alpha);
         }
     }
-'''
-)
+''')
 
-shader_info_2D.fragment_source(
-'''
+shader_info_2D.fragment_source('''
     void main()
     {
         if (tempColor.a == 0) discard;
         FragColor = vec4(tempColor.r, tempColor.g, tempColor.b, tempColor.a);
     }
-'''
-)
+''')
 
 SHADER_2D = gpu.shader.create_from_info(shader_info_2D)
 
@@ -246,26 +233,22 @@ shader_info_texture.vertex_in(0, 'VEC3', "position")
 shader_info_texture.vertex_out(vert_out_texture)
 shader_info_texture.fragment_out(0, 'VEC4', "FragColor")
 
-shader_info_texture.vertex_source(
-'''
+shader_info_texture.vertex_source('''
     void main()
     {
         uvInterp = position.xy;
         gl_Position = ModelViewProjectionMatrix * vec4(position.xy, 0.0f, 1.0f);
         gl_Position.z = 0.5 * (2f - ubo_tex2d.layer);
     }
-'''
-)
+''')
 
-shader_info_texture.fragment_source(
-'''
+shader_info_texture.fragment_source('''
     void main()
     {
         if (ubo_tex2d.alpha == 0) discard;
         vec4 tex = texture(image, uvInterp / abs(ubo_tex2d.scale_factor));
         FragColor = vec4(tex.r, tex.g, tex.b, tex.a * ubo_tex2d.alpha);
     }
-'''
-)
+''')
 
 SHADER_TEXTURE_2D = gpu.shader.create_from_info(shader_info_texture)

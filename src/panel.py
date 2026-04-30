@@ -4,7 +4,6 @@ import typing
 from . import props
 from . import ops
 
-
 ADDON_MODULES: list[typing.Any] = []
 
 
@@ -52,15 +51,22 @@ class VisualUVRootPanelBase(bpy.types.Panel, VisualUVPanelMixin):
             subcol.row().prop(visualuv, 'texture_alpha', text='Texture Alpha', slider=True)
             subcol.row().prop(visualuv, 'fill_texture', text='Texture Fill')
 
-
         # Stretching overlay
-        toggle_text = 'Enable Stretching' if visualuv.operation != props.OperationType.UV_STRETCHING else 'Disable Stretching'
-        toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_STRETCHING else 'HIDE_ON'
+        toggle_text = (
+            'Enable Stretching'
+            if visualuv.operation != props.OperationType.UV_STRETCHING
+            else 'Disable Stretching'
+        )
+        toggle_icon = (
+            'HIDE_OFF' if visualuv.operation == props.OperationType.UV_STRETCHING else 'HIDE_ON'
+        )
 
         col = layout.column(align=True)
         row = col.row()
         row.scale_y = 1.2
-        row.operator(ops.VISUALUV_OT_toggle_stretching.bl_idname, text=toggle_text, icon=toggle_icon)
+        row.operator(
+            ops.VISUALUV_OT_toggle_stretching.bl_idname, text=toggle_text, icon=toggle_icon
+        )
         box = col.box()
         box.enabled = visualuv.operation == props.OperationType.UV_STRETCHING
 
@@ -68,8 +74,14 @@ class VisualUVRootPanelBase(bpy.types.Panel, VisualUVPanelMixin):
         box.column().prop(visualuv, 'stretch_type', expand=True)
 
         # UV Normals overlay
-        toggle_text = 'Enable UV Normals' if visualuv.operation != props.OperationType.UV_NORMALS else 'Disable UV Normals'
-        toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_NORMALS else 'HIDE_ON'
+        toggle_text = (
+            'Enable UV Normals'
+            if visualuv.operation != props.OperationType.UV_NORMALS
+            else 'Disable UV Normals'
+        )
+        toggle_icon = (
+            'HIDE_OFF' if visualuv.operation == props.OperationType.UV_NORMALS else 'HIDE_ON'
+        )
 
         col = layout.column(align=True)
         row = col.row()
@@ -77,8 +89,14 @@ class VisualUVRootPanelBase(bpy.types.Panel, VisualUVPanelMixin):
         row.operator(ops.VISUALUV_OT_toggle_normals.bl_idname, text=toggle_text, icon=toggle_icon)
 
         # UV Overlapping overlay
-        toggle_text = 'Enable UV Overlapping' if visualuv.operation != props.OperationType.UV_OVERLAP else 'Disable UV Overlapping'
-        toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_OVERLAP else 'HIDE_ON'
+        toggle_text = (
+            'Enable UV Overlapping'
+            if visualuv.operation != props.OperationType.UV_OVERLAP
+            else 'Disable UV Overlapping'
+        )
+        toggle_icon = (
+            'HIDE_OFF' if visualuv.operation == props.OperationType.UV_OVERLAP else 'HIDE_ON'
+        )
 
         col = layout.column(align=True)
         row = col.row()
@@ -86,19 +104,29 @@ class VisualUVRootPanelBase(bpy.types.Panel, VisualUVPanelMixin):
         row.operator(ops.VISUALUV_OT_toggle_overlap.bl_idname, text=toggle_text, icon=toggle_icon)
 
         # UV Islands overlay
-        toggle_text = 'Enable Island Coloring' if visualuv.operation != props.OperationType.UV_ISLANDS else 'Disable Island Coloring'
-        toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_ISLANDS else 'HIDE_ON'
+        toggle_text = (
+            'Enable Island Coloring'
+            if visualuv.operation != props.OperationType.UV_ISLANDS
+            else 'Disable Island Coloring'
+        )
+        toggle_icon = (
+            'HIDE_OFF' if visualuv.operation == props.OperationType.UV_ISLANDS else 'HIDE_ON'
+        )
 
         col = layout.column(align=True)
         row = col.row()
         row.scale_y = 1.2
         row.operator(ops.VISUALUV_OT_toggle_islands.bl_idname, text=toggle_text, icon=toggle_icon)
         box = col.box()
-        box.enabled =  visualuv.operation == props.OperationType.UV_ISLANDS
+        box.enabled = visualuv.operation == props.OperationType.UV_ISLANDS
         box.prop(visualuv, 'hue_multiply', text='Color Variation')
 
 
 class OverlayExtraSettingsPanelBase(bpy.types.Panel, VisualUVPanelMixin):
+    @classmethod
+    def poll(cls, context: bpy.types.Context) -> bool:
+        return context.active_object is not None and context.active_object.type == 'MESH'
+
     def draw(self, context: bpy.types.Context) -> None:
         visualuv = context.active_object.visualuv
         layout = self.layout
@@ -139,7 +167,13 @@ class OverlayExtraSettingsPanelBase(bpy.types.Panel, VisualUVPanelMixin):
 
         # explosion view box
         col = layout.column(align=True)
-        col.prop(visualuv, 'enable_explosion_view', text='Explosion View', icon='MOD_EXPLODE', toggle=True)
+        col.prop(
+            visualuv,
+            'enable_explosion_view',
+            text='Explosion View',
+            icon='MOD_EXPLODE',
+            toggle=True,
+        )
         box = col.box()
         box.enabled = visualuv.enable_explosion_view
         box.prop(visualuv, 'explosion_offset', text='Explosion Offset', slider=False)
