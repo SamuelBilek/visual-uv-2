@@ -2,15 +2,20 @@ import bpy
 import typing
 
 from . import props
+from . import ops
 
 
 ADDON_MODULES: list[typing.Any] = []
 
 
-class VisualUVPanelBase(bpy.types.Panel):
-    def draw_ui(self, layout, context, is_uv):
-        if not context.selected_objects:
-            layout.label(text='No object selected')
+class VisualUVPanelMixin:
+    is_2d_view: bool = False
+
+
+class VisualUVRootPanelBase(bpy.types.Panel, VisualUVPanelMixin):
+    def draw_ui(self, layout: bpy.types.UILayout, context: bpy.types.Context):
+        if context.active_object is None or context.active_object.type != 'MESH':
+            layout.label(text='No active MESH object')
             return
         for obj in context.selected_objects:
             if obj.type != 'MESH':
@@ -19,173 +24,183 @@ class VisualUVPanelBase(bpy.types.Panel):
             if not obj.data.uv_layers.active:
                 layout.label(text='Some selected objects do not have an active UV layer')
                 return
-        obj = context.selected_objects[0]
+        obj = context.active_object
         visualuv = obj.visualuv
-        operation_box = None
 
-        #Hide texture button
+        col = layout.column(align=True)
+        row = col.row()
+        row.scale_y = 1.5
+        row.operator(ops.VISUALUV_OT_update.bl_idname, text='Refresh', icon='FILE_REFRESH')
+        col.prop(visualuv, 'auto_update', text="Auto-Update", toggle=True)
+        layout.separator(factor=0.1)
+
+        # Texture overlay
         toggle_text = 'Hide Texture' if visualuv.checker_texture else 'Show Texture'
         toggle_icon = 'TEXTURE' if visualuv.checker_texture else 'MESH_PLANE'
 
-        texture_box = layout.box()
-        texture_container = texture_box.row()
-        texture_container.operator('visualuv.toggle_texture', text=toggle_text, icon=toggle_icon)
-        texture_container.scale_y = 1.5
+        col = layout.column(align=True)
+        row = col.row()
+        row.scale_y = 1.2
+        row.operator(ops.VISUALUV_OT_toggle_texture.bl_idname, text=toggle_text, icon=toggle_icon)
+        box = col.box()
+        box.enabled = visualuv.checker_texture
 
-        layout.separator(factor=0.1)
+        box.template_ID(visualuv, 'image', open='image.open', new='image.new')
+        subcol = box.column(align=True)
+        subcol.row().prop(visualuv, 'texture_scale', text='Texture Scale', slider=True)
+        if type(self).is_2d_view:
+            subcol.row().prop(visualuv, 'texture_alpha', text='Texture Alpha', slider=True)
+            subcol.row().prop(visualuv, 'fill_texture', text='Texture Fill')
 
+
+        # Stretching overlay
         toggle_text = 'Enable Stretching' if visualuv.operation != props.OperationType.UV_STRETCHING else 'Disable Stretching'
         toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_STRETCHING else 'HIDE_ON'
 
-        enable_box = layout.box()
-        enable_container = enable_box.row()
-        enable_container.operator('visualuv.toggle_stretching', text=toggle_text, icon=toggle_icon)
-        enable_container.scale_y = 1.5
-        if visualuv.operation == props.OperationType.UV_STRETCHING:
-            operation_box = enable_box
+        col = layout.column(align=True)
+        row = col.row()
+        row.scale_y = 1.2
+        row.operator(ops.VISUALUV_OT_toggle_stretching.bl_idname, text=toggle_text, icon=toggle_icon)
+        box = col.box()
+        box.enabled = visualuv.operation == props.OperationType.UV_STRETCHING
 
-        layout.separator(factor=0.1)
+        box.row().prop(visualuv, 'max_division', text='Stretch Factor', slider=True)
+        box.column().prop(visualuv, 'stretch_type', expand=True)
 
-        # UV normals button
+        # UV Normals overlay
         toggle_text = 'Enable UV Normals' if visualuv.operation != props.OperationType.UV_NORMALS else 'Disable UV Normals'
         toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_NORMALS else 'HIDE_ON'
 
-        enable_box = layout.box()
-        enable_container = enable_box.row()
-        enable_container.operator('visualuv.toggle_normals', text=toggle_text, icon=toggle_icon)
-        enable_container.scale_y = 1.5
-        if visualuv.operation == props.OperationType.UV_NORMALS:
-            operation_box = enable_box
+        col = layout.column(align=True)
+        row = col.row()
+        row.scale_y = 1.2
+        row.operator(ops.VISUALUV_OT_toggle_normals.bl_idname, text=toggle_text, icon=toggle_icon)
 
-        layout.separator(factor=0.1)
+        # UV Overlapping overlay
+        toggle_text = 'Enable UV Overlapping' if visualuv.operation != props.OperationType.UV_OVERLAP else 'Disable UV Overlapping'
+        toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_OVERLAP else 'HIDE_ON'
 
-        # UV overlapping button
-        if obj.mode == 'EDIT' and not bpy.context.tool_settings.use_uv_select_sync:
-            toggle_text = 'Enable UV Overlapping' if visualuv.operation != props.OperationType.UV_OVERLAP else 'Disable UV Overlapping'
-            toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_OVERLAP else 'HIDE_ON'
+        col = layout.column(align=True)
+        row = col.row()
+        row.scale_y = 1.2
+        row.operator(ops.VISUALUV_OT_toggle_overlap.bl_idname, text=toggle_text, icon=toggle_icon)
 
-            enable_box = layout.box()
-            enable_container = enable_box.row()
-            enable_container.operator('visualuv.toggle_overlap', text=toggle_text, icon=toggle_icon)
-            enable_container.scale_y = 1.5
-            if visualuv.operation == props.OperationType.UV_OVERLAP:
-                operation_box = enable_box
-
-            layout.separator(factor=0.1)
-
-        # UV island coloring button
+        # UV Islands overlay
         toggle_text = 'Enable Island Coloring' if visualuv.operation != props.OperationType.UV_ISLANDS else 'Disable Island Coloring'
         toggle_icon = 'HIDE_OFF' if visualuv.operation == props.OperationType.UV_ISLANDS else 'HIDE_ON'
 
-        enable_box = layout.box()
-        enable_container = enable_box.row()
-        enable_container.operator('visualuv.toggle_islands', text=toggle_text, icon=toggle_icon)
-        enable_container.scale_y = 1.5
-        if visualuv.operation == props.OperationType.UV_ISLANDS:
-            operation_box = enable_box
+        col = layout.column(align=True)
+        row = col.row()
+        row.scale_y = 1.2
+        row.operator(ops.VISUALUV_OT_toggle_islands.bl_idname, text=toggle_text, icon=toggle_icon)
+        box = col.box()
+        box.enabled =  visualuv.operation == props.OperationType.UV_ISLANDS
+        box.prop(visualuv, 'hue_multiply', text='Color Variation')
 
-        layout.separator(factor=0.1)
 
-        if visualuv.operation == props.OperationType.NONE and not visualuv.checker_texture:
-            return
-
-        # texture controls
-        if visualuv.checker_texture:
-            subbox = texture_box.box()
-            subbox.template_ID(visualuv, 'image', open='image.open', new='image.new')
-            subbox.prop(visualuv, 'texture_scale', text='Texture Scale', slider=True)
-            if is_uv:
-                subbox.prop(visualuv, 'texture_alpha', text='Texture Alpha', slider=True)
-                subbox.prop(visualuv, 'fill_texture', text='Texture Fill')
-
-        # current operation controls
-        if operation_box:
-            if visualuv.operation == props.OperationType.UV_STRETCHING:
-                subbox = operation_box.box()
-                subbox.prop(visualuv, 'max_division', text='Stretch Factor', slider=True)
-                subbox.prop(visualuv, 'stretch_type', expand=True)
-            elif visualuv.operation == props.OperationType.UV_ISLANDS:
-                subbox = operation_box.box()
-                subbox.prop(visualuv, 'hue_multiply', text='Color Variation')
-
-        # refresh options
-        refresh_box = layout.box()
-        refresh_box.operator('visualuv.update', text='Refresh', icon='FILE_REFRESH')
-        refresh_box.prop(visualuv, 'auto_update', text="Auto-Update")
-        refresh_box.scale_y = 1.5
-        layout.separator(factor=0.1)
+class OverlayExtraSettingsPanelBase(bpy.types.Panel, VisualUVPanelMixin):
+    def draw(self, context: bpy.types.Context) -> None:
+        visualuv = context.active_object.visualuv
+        layout = self.layout
+        is_2d_view = type(self).is_2d_view
 
         # controls for enabling additional features
-        main_box = layout.box()
-        main_box.prop(visualuv, 'alpha', text='Overlay Opacity', slider=True)
-        if is_uv:
-            main_box.prop(visualuv, 'overlay_layer', text='Layer', icon='NODE_COMPOSITING')
-        main_box.prop(visualuv, 'show_3D', text='Render 3D Viewport', icon='VIEW3D')
-        main_box.prop(visualuv, 'show_2D', text='Render UV Editor', icon='UV')
-        if not is_uv:
-            main_box.prop(visualuv, 'show_wire', text='Wireframe', icon='SHADING_WIRE')
-            main_box.prop(visualuv, 'backface_culling', text='Backface Culling', icon='AXIS_SIDE')
+        col = layout.column()
+        col.prop(visualuv, 'alpha', text='Overlay Opacity', slider=True)
+        if is_2d_view:
+            col.prop(visualuv, 'overlay_layer', text='Layer', icon='NODE_COMPOSITING')
+        col.prop(visualuv, 'show_3D', text='Render 3D Viewport', icon='VIEW3D')
+        col.prop(visualuv, 'show_2D', text='Render UV Editor', icon='UV')
+        if not is_2d_view:
+            col.prop(visualuv, 'show_wire', text='Wireframe', icon='SHADING_WIRE')
+            col.prop(visualuv, 'backface_culling', text='Backface Culling', icon='AXIS_SIDE')
         layout.separator(factor=0.1)
 
         # change color box
-        if visualuv.operation != props.OperationType.NONE:
-            color_box = layout.box()
-            color_box.prop(visualuv, 'enable_color_change', text='Color Change', icon='BRUSH_DATA')
-            if visualuv.enable_color_change:
-                color_box.prop(visualuv, 'hue_shift', text='Hue Shift', slider=True)
-                color_box.prop(visualuv, 'saturation', text='Saturation', slider=True)
-                color_box.prop(visualuv, 'value', text='Value', slider=True)
-                color_box.separator(factor=0.1)
+        col = layout.column(align=True)
+        col.prop(visualuv, 'enable_color_change', text='Color Change', icon='BRUSH_DATA')
+        box = col.box()
+        box.enabled = visualuv.enable_color_change
+        subcol = box.column(align=True)
+        subcol.prop(visualuv, 'hue_shift', text='Hue Shift', slider=True)
+        subcol.prop(visualuv, 'saturation', text='Saturation', slider=True)
+        subcol.prop(visualuv, 'value', text='Value', slider=True)
         layout.separator(factor=0.1)
 
-        if is_uv:
+        if is_2d_view:
             return
 
-        # change location box
-        location_box = layout.box()
-        location_box.prop(visualuv, 'enable_position_change', text='Position Change', icon='OBJECT_ORIGIN')
-        if visualuv.enable_position_change:
-            location_box.prop(visualuv, 'location_offset', text='Location Offset')
-            location_box.separator(factor=0.1)
-        layout.separator(factor=0.1)
+        # overlay position box
+        col = layout.column(align=True)
+        col.prop(visualuv, 'enable_position_change', text='Position Change', icon='OBJECT_ORIGIN')
+        box = col.box()
+        box.enabled = visualuv.enable_position_change
+        box.prop(visualuv, "location_offset", text="")
 
         # explosion view box
-        explosion_box = layout.box()
-        explosion_box.prop(visualuv, 'enable_explosion_view', text='Explosion View', icon='MOD_EXPLODE', toggle=True)
-        if visualuv.enable_explosion_view:
-            explosion_box.prop(visualuv, 'explosion_offset', text='Explosion Offset', slider=False)
-            explosion_box.separator(factor=0.1)
-        layout.separator(factor=0.1)
+        col = layout.column(align=True)
+        col.prop(visualuv, 'enable_explosion_view', text='Explosion View', icon='MOD_EXPLODE', toggle=True)
+        box = col.box()
+        box.enabled = visualuv.enable_explosion_view
+        box.prop(visualuv, 'explosion_offset', text='Explosion Offset', slider=False)
 
 
-class VisualUVPanel3D(VisualUVPanelBase):
+class VisualUVPanel3D(VisualUVRootPanelBase):
     bl_label = "VisualUV Overlays"
     bl_idname = "VISUALUV_PT_uv_tool_menu3d"
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = 'VisualUV'
 
-    def draw(self, context):
+    def draw(self, context: bpy.types.Context):
         layout = self.layout
-        self.draw_ui(layout, context, False)
+        self.draw_ui(layout, context)
 
 
 ADDON_MODULES.append(VisualUVPanel3D)
 
 
-class VisualUVPanel2D(VisualUVPanelBase):
+class OverlayExtraSettingsPanel3D(OverlayExtraSettingsPanelBase):
+    bl_label = "Overlay Extra Settings"
+    bl_idname = "VISUALUV_PT_extra_settings3d"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = 'VisualUV'
+    bl_parent_id = VisualUVPanel3D.bl_idname
+
+
+ADDON_MODULES.append(OverlayExtraSettingsPanel3D)
+
+
+class VisualUVPanel2D(VisualUVRootPanelBase):
     bl_label = "VisualUV Overlays"
     bl_idname = "VISUALUV_PT_uv_tool_menu2d"
     bl_space_type = 'IMAGE_EDITOR'
     bl_region_type = 'UI'
     bl_category = 'VisualUV'
 
-    def draw(self, context):
+    is_2d_view = True
+
+    def draw(self, context: bpy.types.Context):
         layout = self.layout
-        self.draw_ui(layout, context, True)
+        self.draw_ui(layout, context)
 
 
 ADDON_MODULES.append(VisualUVPanel2D)
+
+
+class OverlayExtraSettingsPanel2D(OverlayExtraSettingsPanelBase):
+    bl_label = "Overlay Extra Settings"
+    bl_idname = "VISUALUV_PT_extra_settings2d"
+    bl_space_type = 'IMAGE_EDITOR'
+    bl_region_type = 'UI'
+    bl_category = 'VisualUV'
+    bl_parent_id = VisualUVPanel2D.bl_idname
+
+    is_2d_view = True
+
+
+ADDON_MODULES.append(OverlayExtraSettingsPanel2D)
 
 
 def register():

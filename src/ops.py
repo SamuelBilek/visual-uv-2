@@ -261,8 +261,10 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         self.overlapped_polygons = dict()
         for polygon in mesh.polygons:
             is_selected = True
+            uv_layer_name = mesh.uv_layers.active.name
+            select_attr = mesh.attributes[".uv_select_vert"]
             for loop_index in polygon.loop_indices:
-                if not mesh.uv_layers.active.data[loop_index].select:
+                if not select_attr.data[loop_index].value:
                     is_selected = False
             if is_selected:
                 self.overlapped_polygons[polygon.index] = True
@@ -276,7 +278,7 @@ class VISUALUV_OT_overlay(bpy.types.Operator):
         return 3 * [mathutils.Vector((color, 0.0))]
 
     def recalculate_uv_overlap(self, triangle):
-        if self.overlapped_polygons.get(triangle.polygon_index):
+        if hasattr(self, 'overlapped_polygons') and self.overlapped_polygons.get(triangle.polygon_index):
             return 3 * [mathutils.Vector((COLOR_BLUE, 0.0))]
         return 3 * [mathutils.Vector((COLOR_NEGATIVE, 0.0))]
 
