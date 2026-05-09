@@ -19,7 +19,7 @@ class StretchType(enum.StrEnum):
     EDGE_LENGTH = 'EDGE_LENGTH'
 
 
-class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
+class VisualUvObjectProperties(bpy.types.PropertyGroup):
     enabled: bpy.props.BoolProperty()
     auto_update: bpy.props.BoolProperty(
         default=True,
@@ -140,23 +140,23 @@ class VISUALUV_ObjectProperties(bpy.types.PropertyGroup):
         setattr(self, 'enabled', value)
 
 
-ADDON_CLASSES.append(VISUALUV_ObjectProperties)
+ADDON_CLASSES.append(VisualUvObjectProperties)
 
 
-class VISUALUV_WindowManagerProperties(bpy.types.PropertyGroup):
+class VisualUvWindowManagerProperties(bpy.types.PropertyGroup):
     select_overlap: bpy.props.BoolProperty(default=False)
 
 
-ADDON_CLASSES.append(VISUALUV_WindowManagerProperties)
+ADDON_CLASSES.append(VisualUvWindowManagerProperties)
 
 
 def register():
     for c in ADDON_CLASSES:
         bpy.utils.register_class(c)
 
-    bpy.types.Object.visualuv = bpy.props.PointerProperty(type=VISUALUV_ObjectProperties)
+    bpy.types.Object.visualuv = bpy.props.PointerProperty(type=VisualUvObjectProperties)
     bpy.types.WindowManager.visualuv = bpy.props.PointerProperty(
-        type=VISUALUV_WindowManagerProperties
+        type=VisualUvWindowManagerProperties
     )
 
 

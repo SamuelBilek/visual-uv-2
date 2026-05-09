@@ -13,9 +13,13 @@
 # <https://www.gnu.org/licenses/>.
 
 
+import bpy
+from . import utils
 from . import props
 from . import ops
 from . import panel
+from . import geometry
+from . import overlay
 
 
 def register():
@@ -23,8 +27,15 @@ def register():
     ops.register()
     panel.register()
 
+    bpy.app.handlers.depsgraph_update_post.append(geometry._on_depsgraph_update)
+    bpy.types.SpaceView3D.draw_handler_add(overlay.draw_function, (), 'WINDOW', 'POST_VIEW')
+
 
 def unregister():
+    bpy.types.SpaceView3D.draw_handler_remove(overlay.draw_function, 'WINDOW')
+    if geometry._on_depsgraph_update in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.remove(geometry._on_depsgraph_update)
+
     panel.unregister()
     ops.unregister()
     props.unregister()
